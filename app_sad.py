@@ -1,8 +1,13 @@
 import streamlit as st
 
-# Importando nossos módulos locais
+# Importando o módulo de banco de dados
 import database as db
-import graficos as graf
+
+# Importando os componentes visuais (Gráficos)
+import grafico_mapa as g_mapa
+import grafico_temporal as g_tempo
+import grafico_pizza as g_pizza
+import grafico_barras as g_barras
 
 # Configuração da página do Streamlit
 st.set_page_config(page_title="SAD - Segurança Pública", layout="wide")
@@ -49,17 +54,19 @@ else:
 
     # --- Gráficos Interativos ---
     st.markdown("---")
+
+    st.subheader("🗺️ Mapa de Risco Nacional")
+    st.plotly_chart(g_mapa.plotar_mapa_brasil(df_filtrado), use_container_width=True)
+    
+    st.markdown("---")
+    
     col_graf1, col_graf2 = st.columns(2)
     
     with col_graf1:
-        st.plotly_chart(graf.plotar_evolucao_temporal(df_filtrado), use_container_width=True)
+        st.plotly_chart(g_tempo.plotar_evolucao_temporal(df_filtrado), use_container_width=True)
 
     with col_graf2:
-        st.plotly_chart(graf.plotar_distribuicao_genero(df_filtrado), use_container_width=True)
+        st.plotly_chart(g_pizza.plotar_distribuicao_genero(df_filtrado), use_container_width=True)
         
-    # Mapa de Calor por Cidades
     st.subheader("📍 Top 10 Cidades com Mais Ocorrências")
-    st.plotly_chart(graf.plotar_top_cidades(df_filtrado), use_container_width=True)
-
-# Boa prática: fechar a conexão, embora o Streamlit gerencie bem o cache do resource
-# conn.close() (Mantido comentado para evitar fechamento prematuro em re-runs rápidos)
+    st.plotly_chart(g_barras.plotar_top_cidades(df_filtrado), use_container_width=True)
