@@ -31,16 +31,31 @@ def obter_opcoes_filtro(conn, coluna, uf_selecionada=None):
     df = pd.read_sql(query, conn)
     return df[coluna].tolist()
 
-def obter_dados_filtrados(conn, uf, municipio, eventos):
-    """Monta a query SQL baseada nos filtros do usuário e retorna um DataFrame"""
+def obter_dados_filtrados(conn, uf, municipio, eventos, armas=None, agentes=None, faixas_etarias=None):
+    """Monta a query SQL baseada nos filtros principais e avançados do usuário"""
     query_base = "SELECT * FROM Fato_Ocorrencias WHERE 1=1"
     
+    # Filtros Geográficos
     if uf != "Todos":
         query_base += f" AND uf = '{uf}'"
     if municipio != "Todos":
         query_base += f" AND municipio = '{municipio}'"
+        
+    # Filtro de Evento
     if eventos:
         format_eventos = "','".join(eventos)
         query_base += f" AND evento IN ('{format_eventos}')"
         
-    return pd.read_sql(query_base, conn)
+    # Filtros Operacionais Avançados
+    if armas:
+        format_armas = "','".join(armas)
+        query_base += f" AND arma IN ('{format_armas}')"
+    if agentes:
+        format_agentes = "','".join(agentes)
+        query_base += f" AND agente IN ('{format_agentes}')"
+    if faixas_etarias:
+        format_faixas = "','".join(faixas_etarias)
+        query_base += f" AND faixa_etaria IN ('{format_faixas}')"
+        
+    # CORREÇÃO: Forçando o Pandas a ler a coluna como DateTime
+    return pd.read_sql(query_base, conn, parse_dates=['data_referencia'])
