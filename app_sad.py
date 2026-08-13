@@ -12,7 +12,7 @@ import grafico_barras as g_barras
 # Configuração da página do Streamlit
 st.set_page_config(page_title="SAD - Segurança Pública", layout="wide")
 
-st.title("🛡️ SAD - Sistema de Apoio à Decisão: Segurança Pública")
+st.title(":material/shield: SAD - Sistema de Apoio à Decisão: Segurança Pública")
 st.markdown("Este sistema auxilia gestores de segurança na alocação de viaturas e efetivo policial.")
 
 # 1. Carrega Banco de Dados
@@ -38,7 +38,7 @@ if df_filtrado.empty:
     st.warning("Nenhum dado encontrado para os filtros selecionados.")
 else:
     # --- Painel de Indicadores (KPIs) ---
-    st.subheader("📊 Resumo de Indicadores")
+    st.subheader(":material/bar_chart: Resumo de Indicadores")
     col1, col2, col3, col4 = st.columns(4)
     
     col1.metric("Total de Vítimas", f"{df_filtrado['total_vitima'].sum():,.0f}")
@@ -46,17 +46,24 @@ else:
     col3.metric("Vítimas Homens", f"{df_filtrado['masculino'].sum():,.0f}")
     
     # --- Recomendação Estratégica (SAD) ---
-    st.subheader("💡 Recomendação Estratégica (SAD)")
+    st.subheader(":material/lightbulb: Recomendação Estratégica (SAD)")
     crime_critico = df_filtrado.groupby('evento')['total_vitima'].sum().idxmax()
     cidade_critica = df_filtrado.groupby('municipio')['total_vitima'].sum().idxmax()
     
-    st.info(f"**Alerta de Alocação de Recursos:** A maior incidência detectada é de **{crime_critico}** com foco crítico em **{cidade_critica}**. \n\n👉 **Decisão Sugerida:** Deslocar unidades especializadas de resposta rápida para a região de {cidade_critica}.")
+    # Utilizando o parâmetro 'icon' diretamente no st.info
+    st.info(f"**Alerta de Alocação de Recursos:** A maior incidência detectada é de **{crime_critico}** com foco crítico em **{cidade_critica}**. \n\n:material/arrow_forward: **Decisão Sugerida:** Deslocar unidades especializadas de resposta rápida para a região de {cidade_critica}.", icon=":material/campaign:")
 
     # --- Gráficos Interativos ---
     st.markdown("---")
 
-    st.subheader("🗺️ Mapa de Risco Nacional")
-    st.plotly_chart(g_mapa.plotar_mapa_brasil(df_filtrado), use_container_width=True)
+    # --- NOVO: Lógica Dinâmica do Título do Mapa ---
+    if uf_selecionada == "Todos":
+        st.subheader(":material/map: Mapa de Risco Nacional")
+    else:
+        st.subheader(f":material/map: Mapa de Risco Regional - {uf_selecionada}")
+        
+    # --- NOVO: Chamando a função plotar_mapa_dinamico e passando a UF ---
+    st.plotly_chart(g_mapa.plotar_mapa_dinamico(df_filtrado, uf_selecionada), use_container_width=True)
     
     st.markdown("---")
     
@@ -68,5 +75,5 @@ else:
     with col_graf2:
         st.plotly_chart(g_pizza.plotar_distribuicao_genero(df_filtrado), use_container_width=True)
         
-    st.subheader("📍 Top 10 Cidades com Mais Ocorrências")
+    st.subheader(":material/location_on: Top 10 Cidades com Mais Ocorrências")
     st.plotly_chart(g_barras.plotar_top_cidades(df_filtrado), use_container_width=True)
