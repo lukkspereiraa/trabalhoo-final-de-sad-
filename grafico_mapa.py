@@ -44,7 +44,10 @@ def plotar_mapa_dinamico(df_filtrado, uf_selecionada):
     
     if uf_selecionada == "Todos":
         # 1. VISÃO NACIONAL (Por Estado)
-        df_estados = df_filtrado.groupby('uf')['total_vitima'].sum().reset_index()
+        df_estados = df_filtrado.groupby('uf', as_index=False).agg(
+            metric_value=('metric_value', 'sum'),
+            metric_type=('metric_type', lambda coluna: ' e '.join(sorted(coluna.unique()))),
+        )
         geojson = carregar_geojson_brasil()
         
         fig = px.choropleth(
@@ -52,14 +55,17 @@ def plotar_mapa_dinamico(df_filtrado, uf_selecionada):
             geojson=geojson, 
             locations='uf', 
             featureidkey="properties.sigla", 
-            color='total_vitima',
+            color='metric_value',
             color_continuous_scale="Reds",
-            title="Densidade de Ocorrências por Estado",
-            labels={'total_vitima': 'Total de Vítimas', 'uf': 'Estado'}
+            title="Quantidade por Estado (métrica do evento)",
+            labels={'metric_value': 'Quantidade', 'metric_type': 'Métrica', 'uf': 'Estado'}
         )
     else:
         # 2. VISÃO ESTADUAL (Por Município)
-        df_municipios = df_filtrado.groupby('municipio')['total_vitima'].sum().reset_index()
+        df_municipios = df_filtrado.groupby('municipio', as_index=False).agg(
+            metric_value=('metric_value', 'sum'),
+            metric_type=('metric_type', lambda coluna: ' e '.join(sorted(coluna.unique()))),
+        )
         geojson = carregar_geojson_municipios(uf_selecionada)
         
         fig = px.choropleth(
@@ -67,10 +73,10 @@ def plotar_mapa_dinamico(df_filtrado, uf_selecionada):
             geojson=geojson, 
             locations='municipio', 
             featureidkey="properties.name", 
-            color='total_vitima',
+            color='metric_value',
             color_continuous_scale="Reds",
-            title=f"Densidade de Ocorrências em {uf_selecionada} (por Município)",
-            labels={'total_vitima': 'Total de Vítimas', 'municipio': 'Município'}
+            title=f"Quantidade em {uf_selecionada} (métrica do evento)",
+            labels={'metric_value': 'Quantidade', 'metric_type': 'Métrica', 'municipio': 'Município'}
         )
     
     # Remove fundo padrão do globo e ajusta margens

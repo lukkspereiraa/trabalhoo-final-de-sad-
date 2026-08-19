@@ -13,8 +13,8 @@ def plotar_evolucao_temporal(df_filtrado, nivel_analise):
         df['periodo'] = df['data_referencia']
         titulo = "Evolução Temporal (Diária)"
         
-    df_temporal = df.groupby('periodo')['total_vitima'].sum().reset_index()
-    fig = px.line(df_temporal, x='periodo', y='total_vitima', 
+    df_temporal = df.groupby(['periodo', 'metric_type'])['metric_value'].sum().reset_index()
+    fig = px.line(df_temporal, x='periodo', y='metric_value', color='metric_type',
                   title=titulo,
-                  labels={'periodo': 'Período', 'total_vitima': 'Número de Vítimas'})
+                  labels={'periodo': 'Período', 'metric_value': 'Quantidade', 'metric_type': 'Métrica'})
     return fig

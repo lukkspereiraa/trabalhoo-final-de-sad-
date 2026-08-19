@@ -2,6 +2,31 @@ import pandas as pd
 import sqlite3
 import streamlit as st
 
+
+def adicionar_metricas(df):
+    """Define a métrica por evento sem descartar registros com zero vítimas."""
+    resultado = df.copy()
+    resultado['total_vitima'] = pd.to_numeric(resultado['total_vitima'], errors='coerce').fillna(0)
+    resultado['total'] = pd.to_numeric(resultado['total'], errors='coerce')
+
+    resumo = resultado.groupby('evento').agg(
+        possui_vitimas=('total_vitima', lambda coluna: coluna.sum() > 0),
+        possui_casos=('total', lambda coluna: coluna.fillna(0).sum() > 0),
+    )
+    resultado = resultado.join(resumo, on='evento')
+    resultado['metric_type'] = resultado['possui_vitimas'].map({True: 'Vítimas', False: 'Ocorrências/Casos'})
+    resultado['metric_value'] = resultado['total_vitima'].where(
+        resultado['possui_vitimas'], resultado['total'].where(resultado['possui_casos'], 1)
+    )
+    resultado['metric_value'] = resultado['metric_value'].fillna(0)
+    resultado['metric_note'] = resultado.apply(
+        lambda linha: 'Contagem de registros; não há coluna de casos preenchida'
+        if not linha['possui_vitimas'] and not linha['possui_casos']
+        else ('Soma da coluna total' if not linha['possui_vitimas'] else 'Soma da coluna total_vitima'),
+        axis=1,
+    )
+    return resultado.drop(columns=['possui_vitimas', 'possui_casos'])
+
 @st.cache_resource
 def carregar_e_construir_dw(caminho_arquivo):
     """Lê o Excel, limpa os dados e carrega no SQLite"""
@@ -15,6 +40,7 @@ def carregar_e_construir_dw(caminho_arquivo):
     
     cols_numericas = ['feminino', 'masculino', 'nao_informado', 'total_vitima']
     df[cols_numericas] = df[cols_numericas].fillna(0)
+    df = adicionar_metricas(df)
     
     # Conexão
     conn = sqlite3.connect('seguranca_dw.db', check_same_thread=False)
